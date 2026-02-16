@@ -40,7 +40,7 @@ proc select-minimum-pair {n *val keyscript} {
 	upvar 1 ${*val} val
 	set min {inf inf}
 	set mindex end
-	foreach val [lseq {$n}] {
+	foreach val [lseq $n] {
 		set v [uplevel 1 $keyscript]
 		if {[cmp-pair $v $min]} {
 			set min $v
@@ -54,7 +54,7 @@ proc select-minimum {n *val keyscript} {
 	upvar 1 ${*val} val
 	set min inf
 	set mindex end
-	foreach val [lseq {$n}] {
+	foreach val [lseq $n] {
 		set v [uplevel 1 $keyscript]
 		if {$v < $min} {
 			set min $v
@@ -76,16 +76,16 @@ oo::class create Simplex {
 
 	method Pivot {r s} {
 		set k [expr {1.0 / [lindex $D $r $s]}]
-		foreach i [lseq {$m + 2}] {
+		foreach i [lseq [expr {$m + 2}]] {
 			if {$i == $r} {
 				continue
 			}
-			lset D $i [lmap dij [set di [lindex $D $i]] j [lseq {[llength $di]}] {expr {
+			lset D $i [lmap dij [set di [lindex $D $i]] j [lseq [llength $di]] {expr {
 				$j == $s ? $dij : $dij - [lindex $D $r $j] * [lindex $D $i $s] * $k
 			}}]
 		}
 		lset D $r [lmap dri [lindex $D $r] {expr {$dri * $k}}]
-		foreach i [lseq {$m + 2}] {
+		foreach i [lseq [expr {$m + 2}]] {
 			lset D $i $s [expr {[lindex $D $i $s] * -$k}]
 		}
 		lset D $r $s $k
@@ -126,12 +126,12 @@ oo::class create Simplex {
 		set C $c
 		set m [llength $A]
 		set n [expr {[llength [lindex $A 0]] - 1}]
-		set N [list {*}[lseq {$n}] -1]
-		set B [lseq {$n} count {$m}]
-		set D [lmap i [lseq {$m}] {list {*}[lindex $A $i] -1}]
+		set N [list {*}[lseq $n] -1]
+		set B [lseq $n count $m]
+		set D [lmap i [lseq $m] {list {*}[lindex $A $i] -1}]
 		lappend D [list {*}$C 0 0] [lrepeat [expr {$n + 2}] 0]
 
-		foreach i [lseq {$m}] {
+		foreach i [lseq $m] {
 			# swap
 			set tmp [lindex $D $i end-1]
 			lset D $i end-1 [lindex $D $i end]
@@ -150,7 +150,7 @@ oo::class create Simplex {
 			}
 		}
 
-		foreach i [lseq {$m}] {
+		foreach i [lseq $m] {
 			if {[lindex $B $i] == -1} {
 				set k [select-minimum-pair $n ii {
 					list [lindex $D $i $ii] [lindex $N $ii]
@@ -164,7 +164,7 @@ oo::class create Simplex {
 		}
 
 		set x [lrepeat $n 0]
-		foreach i [lseq {$m}] {
+		foreach i [lseq $m] {
 			if {0 <= [lindex $B $i] && [lindex $B $i] < $n} {
 				lset x [lindex $B $i] [lindex $D $i end]
 			}
@@ -194,7 +194,7 @@ oo::class create MachineSolver {
 			return
 		}
 
-		foreach i [lseq {[llength $x]}] e $x {
+		foreach i [lseq [llength $x]] e $x {
 			if {abs($e - round($e)) > $epsilon} {
 				set v [expr {int($e)}]
 				set aa [list {*}$a [list {*}[lrepeat $n 0] $v]]
@@ -225,14 +225,14 @@ oo::class create MachineSolver {
 		set n [llength $jol]
 		set p [llength $p]
 		set A [lrepeat [expr {2 * $n + $p}] [lrepeat [expr {$p + 1}] 0]]
-		foreach i [lseq {$p}] {
+		foreach i [lseq $p] {
 			lset A [expr {[llength $A] - $i - 1}] $i -1
 			foreach e [lindex $sch $i] {
 				lset A $e $i 1
 				lset A [expr {$e + $n}] $i -1
 			}
 		}
-		foreach i [lseq {$n}] j $jol {
+		foreach i [lseq $n] j $jol {
 			lset A $i end $j
 			lset A [expr {$i + $n}] end [expr {-$j}]
 		}

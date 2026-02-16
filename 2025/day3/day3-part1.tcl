@@ -9,7 +9,7 @@ proc readfile {name} {
 # The dumb method
 proc max-joltage-battery {batteries} {
 	set batteries [split $batteries ""]
-	tcl::mathfunc::max {*}[lmap i [lseq {[llength $batteries] - 1}] {
+	tcl::mathfunc::max {*}[lmap i [lseq [expr {[llength $batteries] - 1}]] {
 		string cat [lindex $batteries $i] [tcl::mathfunc::max {*}[lrange $batteries [expr {$i + 1}] end]]
 	}]
 }
