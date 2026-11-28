@@ -16,7 +16,7 @@ proc parse-data {data} {
 	foreach line [split [string trim [lindex $paras end]] \n] {
 		scan [lindex $line 0] %dx%d: x y
 		set selector {}
-		foreach p [set ps [lrange $line 1 end]] i [lseq {[llength $ps]}] {
+		foreach p [set ps [lrange $line 1 end]] i [lseq [llength $ps]] {
 			lappend selector {*}[lrepeat $p $i]
 		}
 		lappend config $x $y $selector
@@ -27,7 +27,7 @@ proc parse-data {data} {
 # A basic check for sanity (claus)
 proc check-basic-area {data} {
 	lassign $data presents config
-	set cfgi [lseq {[llength $config] / 3}]
+	set cfgi [lseq [expr {[llength $config] / 3}]]
 
 	# Discover which configurations are trivially easy
 	foreach present [dict values $presents] {
