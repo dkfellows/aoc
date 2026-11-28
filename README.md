@@ -1,5 +1,8 @@
+# Advent of Code 2026... in Tcl!
+This is the code I wrote as part of the [2026 Advent of Code](https://adventofcode.com/2026).
+
 # Advent of Code 2025... in Tcl!
-This is the code I'm writing as part of the [2025 Advent of Code](https://adventofcode.com/2025). I'm trying to do it all in pure Tcl, no external libraries or service calls; I'm interested in the algorithmics more than the leaderboards.
+This is the code I wrote as part of the [2025 Advent of Code](https://adventofcode.com/2025). I did it all in pure Tcl, no external libraries or service calls; I'm interested in the algorithmics more than the performance leaderboards.
 
 This mostly requires (at least) [Tcl 9.0 (source over here)](https://github.com/tcltk/tcl/releases/tag/core-9-0-3); the `lseq` command is just too useful for these kinds of little problems. I'm so glad we added it, or I'd have needed to invent it for these.
 
