@@ -1,4 +1,4 @@
-package require Tcl
+package require Tcl 9.1
 
 proc split-data {input} {
 	global DATA W H
@@ -32,5 +32,5 @@ proc count-squares {} {
 	return $count
 }
 
-split-data [read [open [lindex $argv 0]]]
+split-data [readFile [lindex $argv 0]]
 puts [::count-squares]

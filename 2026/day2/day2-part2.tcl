@@ -1,4 +1,4 @@
-package require Tcl
+package require Tcl 9.1
 
 proc prep-pattern-distances {pattern} {
 	global DISTANCES
@@ -15,7 +15,7 @@ proc prep-pattern-distances {pattern} {
 
 proc rearrange {input {initial "r"}} {
 	global DISTANCES
-	set count {}
+	set count [dict create]
 	foreach c [split $input ""] {
 		if {[info exist DISTANCES($c)]} {dict incr count $c}
 	}
@@ -37,7 +37,7 @@ proc rearrange {input {initial "r"}} {
 
 prep-pattern-distances roygbv
 
-puts [rearrange [read [open [lindex $argv 0]]]]
+puts [rearrange [readFile [lindex $argv 0]]]
 
 # The test cases
 

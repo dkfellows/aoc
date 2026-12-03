@@ -1,4 +1,4 @@
-package require Tcl
+package require Tcl 9.1
 
 proc split-data {input} {
 	global DATA W H
@@ -7,18 +7,13 @@ proc split-data {input} {
 	set W [llength [lindex $DATA 0]]
 }
 
-proc tree-at {x y} {
-	global DATA
-	# Tcl trick: no bounds check required
-	expr {[lindex $DATA $y $x] eq "#"}
-}
-
 proc square-at {x y dx dy} {
+	global DATA
 	expr {
-		[::tree-at $x $y] &&
-		[::tree-at [expr {$x + $dx}] [expr {$y + $dy}]] &&
-		[::tree-at [expr {$x + $dx - $dy}] [expr {$y + $dy + $dx}]] &&
-		[::tree-at [expr {$x - $dy}] [expr {$y + $dx}]]
+		[lindex $DATA $x $y] eq "#" &&
+		[lindex $DATA [expr {$x + $dx}] [expr {$y + $dy}]] eq "#" &&
+		[lindex $DATA [expr {$x + $dx - $dy}] [expr {$y + $dy + $dx}]] eq "#" &&
+		[lindex $DATA [expr {$x - $dy}] [expr {$y + $dx}]] eq "#"
 	}
 }
 
@@ -28,8 +23,8 @@ proc count-squares-rotated {} {
 	set limit [expr {min($H, $W)}]
 	for {set size $limit} {$size > 0} {incr size -1} {
 		for {set size2 0} {$size2 < $limit} {incr size2} {
-			for {set y 0} {$y < $H} {incr y} {
-				for {set x 0} {$x < $W} {incr x} {
+			for {set y 0} {$y+$size+$size2 < $H} {incr y} {
+				for {set x 0} {$x+$size < $W} {incr x} {
 					if {[::square-at $x $y $size $size2]} {
 						incr count
 					}
@@ -40,5 +35,5 @@ proc count-squares-rotated {} {
 	return $count
 }
 
-split-data [read [open [lindex $argv 0]]]
+split-data [readFile [lindex $argv 0]]
 puts [::count-squares-rotated]

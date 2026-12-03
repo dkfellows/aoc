@@ -1,4 +1,4 @@
-package require Tcl
+package require Tcl 9.1
 
 proc prep-pattern {pattern} {
 	global NEXT
@@ -22,7 +22,7 @@ proc process-instructions {instructions {initial "r"}} {
 }
 
 prep-pattern roygbv
-puts [::process-instructions [read [open [lindex $argv 0]]]]
+puts [::process-instructions [readFile [lindex $argv 0]]]
 
 # The test cases
 
