@@ -19,10 +19,9 @@ proc rearrange {input {initial "r"}} {
 	foreach c [split $input ""] {
 		if {[info exist DISTANCES($c)]} {dict incr count $c}
 	}
-	set n [tcl::mathop::+ {*}[dict values $count]]
 	set state $initial
 	set distance 0
-	for {set i 0} {$i < $n} {incr i} {
+	foreach i [lseq [tcl::mathop::+ {*}[dict values $count]]] {
 		foreach {d c} $DISTANCES($state) {
 			if {[dict exists $count $c] && [dict get $count $c] > 0} {
 				set state $c

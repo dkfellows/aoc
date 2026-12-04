@@ -7,25 +7,23 @@ proc split-data {input} {
 	set W [llength [lindex $DATA 0]]
 }
 
-proc tree-at {x y} {
+proc square-at {x y size} {
 	global DATA
-	expr {[lindex $DATA $y $x] eq "#"}
+	expr {
+		[lindex $DATA $y $x] eq "#" &&
+		[lindex $DATA [expr {$x + $size}] $y] eq "#" &&
+		[lindex $DATA $x [expr {$y + $size}]] eq "#" &&
+		[lindex $DATA [expr {$x + $size}] [expr {$y + $size}]] eq "#"
+	}
 }
 
 proc count-squares {} {
 	global W H
 	set count 0
-	for {set size [expr {min($H, $W)}]} {$size > 0} {incr size -1} {
-		for {set y 0} {$y + $size < $H} {incr y} {
-			for {set x 0} {$x + $size < $W} {incr x} {
-				if {
-					[::tree-at $x $y] &&
-					[::tree-at [expr {$x + $size}] $y] &&
-					[::tree-at $x [expr {$y + $size}]] &&
-					[::tree-at [expr {$x + $size}] [expr {$y + $size}]]
-				} then {
-					incr count
-				}
+	foreach size [lseq [expr {min($H, $W)}] .. 1] {
+		foreach y [lseq 0 .. [expr {$H - $size}]] {
+			foreach x [lseq 0 .. [expr {$W - $size}]] {
+				incr count [::square-at $x $y $size]
 			}
 		}
 	}

@@ -21,13 +21,11 @@ proc count-squares-rotated {} {
 	global W H
 	set count 0
 	set limit [expr {min($H, $W)}]
-	for {set size $limit} {$size > 0} {incr size -1} {
-		for {set size2 0} {$size2 < $limit} {incr size2} {
-			for {set y 0} {$y+$size+$size2 < $H} {incr y} {
-				for {set x 0} {$x+$size < $W} {incr x} {
-					if {[::square-at $x $y $size $size2]} {
-						incr count
-					}
+	foreach size [lseq $limit .. 1] {
+		foreach size2 [lseq 0 .. [expr {$limit - 1}]] {
+			foreach y [lseq 0 .. [expr {$H - $size - $size2}]] {
+				foreach x [lseq 0 .. [expr {$W - $size}]] {
+					incr count [::square-at $x $y $size $size2]
 				}
 			}
 		}
