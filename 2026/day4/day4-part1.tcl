@@ -7,7 +7,7 @@ proc analyse-barcode {code} {
 		set allowed true
 		foreach idx [lseq $len] {
 			set known ""
-			lmap chunkpos $chunks {
+			foreach chunkpos $chunks {
 				if {[set i [expr {$idx + $chunkpos}]] >= [llength $code]} continue
 				if {[set ch [lindex $code $i]] eq "?"} continue
 				if {$known ne "" && $known ne $ch} {
