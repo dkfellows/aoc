@@ -5,6 +5,7 @@ This is the code I wrote as part of the [2026 Advent of Code](https://adventofco
 * [Day 2](2026/day2): **Fulminating Farmland**
 * [Day 3](2026/day3): **Foggy Forest**
 * [Day 4](2026/day4): **Perilous Pier**
+* [Day 5](2026/day5): **Rhythmic Factory**
 
 # Advent of Code 2025... in Tcl!
 This is the code I wrote as part of the [2025 Advent of Code](https://adventofcode.com/2025). I did it all in pure Tcl, no external libraries or service calls; I'm interested in the algorithmics more than the performance leaderboards.
