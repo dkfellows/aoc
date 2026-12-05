@@ -32,7 +32,7 @@ proc parse-instructions {input} {
 proc apply-instruction {instruction val} {
 	lassign $instruction name a1 a2
 	expr {[switch $name {
-		add {append val $a1}
+		add {string cat $val $a1}
 		mul {expr {$val * $a1}}
 		div {expr {$val / $a1}}
 		map {string map [list $a1 $a2] $val}
@@ -47,7 +47,7 @@ proc apply-instructions {i1 i2 i3} {
 	return [::apply-instruction $i3 $val]
 }
 
-proc determine-reachable {instructions} {
+proc determine-reachable-3 {instructions} {
 	set reachable [dict create]
 	foreach i1 $instructions {
 		foreach i2 $instructions {
@@ -60,4 +60,4 @@ proc determine-reachable {instructions} {
 }
 
 set INSTR [::parse-instructions [readFile [lindex $argv 0]]]
-puts [tcl::mathop::+ {*}[::determine-reachable $INSTR]]
+puts [tcl::mathop::+ {*}[::determine-reachable-3 $INSTR]]
