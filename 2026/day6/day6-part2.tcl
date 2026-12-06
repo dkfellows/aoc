@@ -1,44 +1,6 @@
 package require Tcl 9.1
 
-proc parse-connections {input} {
-	set connections [dict create]
-	foreach line [split $input "\n"] {
-		if {![llength $line]} {continue}
-		lassign [split $line "-"] from to
-		set to [split $to ","]
-		foreach item $to {
-			dict set connections $from $item 1
-			dict set connections $item $from 1
-		}
-	}
-	return $connections
-}
-
-proc classify {connections} {
-	set buckets [lrepeat 5 [list]]
-	dict for {node items} $connections {
-		lset buckets [dict size $items] end+1 $node
-	}
-	lrange $buckets 2 end
-}
-
-proc manhattan-distances {connections source} {
-	set item [set nextitem {}]
-	set seen [dict create $source [set distance 0]]
-	for {set current [list $source]} {[llength $current]} {set current $next} {
-		incr distance
-		set next [list]
-		foreach item $current {
-			foreach nextitem [dict keys [dict get $connections $item]] {
-				if {![dict exists $seen $nextitem]} {
-					lappend next $nextitem
-					dict set seen $nextitem $distance
-				}
-			}
-		}
-	}
-	return $seen
-}
+source [file join [file dirname [info script]] day6-support.tcl]
 
 proc apply-orientation {orient coords tx ty node} {
 	lassign [apply $orient [dict get $coords $node]] x y
