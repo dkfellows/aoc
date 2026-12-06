@@ -44,8 +44,7 @@ proc apply-instruction {instruction val} {
 
 proc determine-reachable-* {instructions} {
 	set reachable [dict create]
-	set current [list 0]
-	while true {
+	for {set current [list 0]} {[llength $current]} {set current $next} {
 		set next [list]
 		foreach start $current {
 			foreach inst $instructions {
@@ -56,8 +55,6 @@ proc determine-reachable-* {instructions} {
 				}
 			}
 		}
-		if {![llength $next]} {break}
-		set current $next
 	}
 	return [dict keys $reachable]
 }
