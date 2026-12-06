@@ -14,6 +14,14 @@ proc parse-connections {input} {
 	return $connections
 }
 
+proc classify {connections} {
+	set buckets [lrepeat 5 [list]]
+	dict for {node items} $connections {
+		lset buckets [dict size $items] end+1 $node
+	}
+	lrange $buckets 2 end
+}
+
 proc manhattan-distances {connections source} {
 	set item [set nextitem {}]
 	set seen [dict create $source 0]
@@ -33,12 +41,7 @@ proc manhattan-distances {connections source} {
 }
 
 proc find-centre {connections} {
-	set corners [list]
-	set mids [list]
-	dict for {node items} $connections {
-		if {[dict size $items] == 2} {lappend corners $node}
-		if {[dict size $items] == 4} {lappend mids $node}
-	}
+	lassign [::classify $connections] corners - mids
 	set dists [lmap c $corners {::manhattan-distances $connections $c}]
 	foreach m $mids {
 		if {[tcl::mathop::== {*}[lmap dist $dists {dict get $dist $m}]]} {
