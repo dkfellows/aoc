@@ -17,9 +17,8 @@ proc parse-connections {input} {
 proc manhattan-distances {connections source} {
 	set item [set nextitem {}]
 	set seen [dict create $source 0]
-	set current [list $source]
-	set distance 1
-	while {[llength $current]} {
+	for {set current [list $source]} {[llength $current]} {set current $next} {
+		incr distance
 		set next [list]
 		foreach item $current {
 			foreach nextitem [dict keys [dict get $connections $item]] {
@@ -29,8 +28,6 @@ proc manhattan-distances {connections source} {
 				}
 			}
 		}
-		incr distance
-		set current $next
 	}
 	return $seen
 }
