@@ -40,33 +40,18 @@ proc manhattan-distances {connections source} {
 	return $seen
 }
 
-set ANCHORS {
-    1 {47 30}
-    2 {29 59}
-    3 {56 35}
-}
-set ORIENTATIONS {
-	{coord {lassign $coord x y; list [expr { $x}] [expr { $y}]}}
-	{coord {lassign $coord x y; list [expr {-$y}] [expr { $x}]}}
-	{coord {lassign $coord x y; list [expr {-$x}] [expr {-$y}]}}
-	{coord {lassign $coord x y; list [expr { $y}] [expr {-$x}]}}
-	{coord {lassign $coord x y; list [expr {-$x}] [expr { $y}]}}
-	{coord {lassign $coord x y; list [expr {-$y}] [expr {-$x}]}}
-	{coord {lassign $coord x y; list [expr { $x}] [expr {-$y}]}}
-	{coord {lassign $coord x y; list [expr { $y}] [expr { $x}]}}
-}
-
 proc apply-orientation {orient coords tx ty node} {
 	lassign [apply $orient [dict get $coords $node]] x y
 	list [expr {$x + $tx}] [expr {$y + $ty}]
 }
 
-proc find-at {connections {target 2026}} {
-	global ANCHORS ORIENTATIONS
-	lassign [::classify $connections] corners sides mids
-	set size [expr {isqrt([dict size $connections])}]
-	set side [expr {$size - 1}]
+# Note that these coords are possibly reflected and rotated from the real
+# ones, and are definitely offset too.
+proc generate-relative-coords {connections} {
+	lassign [::classify $connections] corners
+	set side [expr {isqrt([dict size $connections]) - 1}]
 
+	# Arbitrary origin corner
 	set a [lindex $corners 0]
 	set da [::manhattan-distances $connections $a]
 	set b [lindex [lfilter b $corners {expr {[dict get $da $b] == $side}}] 0]
@@ -79,14 +64,34 @@ proc find-at {connections {target 2026}} {
 		dict set coords $node [list $x $y]
 	}
 
+	return $coords
+}
+
+proc find-at {connections {target 2026} {anchors {1 {47 30} 2 {29 59} 3 {56 35}}}} {
+	# List of lambda terms for rotating/reflecting the coordinates.
+	const ORIENTATIONS {
+		{coord {lassign $coord x y; list [expr { $x}] [expr { $y}]}}
+		{coord {lassign $coord x y; list [expr {-$y}] [expr { $x}]}}
+		{coord {lassign $coord x y; list [expr {-$x}] [expr {-$y}]}}
+		{coord {lassign $coord x y; list [expr { $y}] [expr {-$x}]}}
+		{coord {lassign $coord x y; list [expr {-$x}] [expr { $y}]}}
+		{coord {lassign $coord x y; list [expr {-$y}] [expr {-$x}]}}
+		{coord {lassign $coord x y; list [expr { $x}] [expr {-$y}]}}
+		{coord {lassign $coord x y; list [expr { $y}] [expr { $x}]}}
+	}
+
+	set coords [::generate-relative-coords $connections]
 	foreach orient $ORIENTATIONS {
+		# Define the actual orientation mapping rule.
 		lassign [apply $orient [dict get $coords 1]] x y
-		lassign [dict get $ANCHORS 1] x1 y1
-		set absolute [list $orient $coords [expr {$x1 - $x}] [expr {$y1 - $y}]]
-		if {[tcl::mathop::& {*}[lmap node [dict keys $ANCHORS] {
-			expr {[apply-orientation {*}$absolute $node] eq [dict get $ANCHORS $node]}
+		lassign [dict get $anchors 1] x1 y1
+		set o [list $orient $coords [expr {$x1 - $x}] [expr {$y1 - $y}]]
+		# If all anchors go to the right coordinates...
+		if {[tcl::mathop::& {*}[lmap node [dict keys $anchors] {
+			expr {[apply-orientation {*}$o $node] eq [dict get $anchors $node]}
 		}]]} {
-			return [apply-orientation {*}$absolute $target]
+			# ... we can locate the target!
+			return [apply-orientation {*}$o $target]
 		}
 	}
 	error "unmapped"
