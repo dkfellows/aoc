@@ -1,7 +1,7 @@
 package require Tcl 9.1
 
 proc parse-d8-instructions {filename} {
-	set instructions [dict create]
+	variable instructions [dict create]
 	foreachLine line $filename {
 		if {[regexp {^Seed: (\w+)$} $line -> seed]} {
 			dict set instructions Init $seed
@@ -13,7 +13,6 @@ proc parse-d8-instructions {filename} {
 			error "bad input: $line"
 		}
 	}
-	set ::instructions $instructions
 }
 
 # https://github.com/fschatbot/Advent-Calendar-Python/blob/master/2026/8.py
