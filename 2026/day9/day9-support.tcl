@@ -58,6 +58,14 @@ oo::class create Direction {
 	method no {x y} {
 		expr {[lindex $grid [expr {$y + $dy}] [expr {$x + $dx}]] ni $negSet}
 	}
+	# There might be a connection in this direction from the given cell?
+	method maybe {x y} {
+		expr {[lindex $grid [expr {$y + $dy}] [expr {$x + $dx}]] eq "."}
+	}
+
+	method delta {x y} {
+		list [expr {$x + $dx}] [expr {$y + $dy}]
+	}
 }
 Direction create up 0 -1 {| F 7}
 Direction create down 0 1 {| L J}
