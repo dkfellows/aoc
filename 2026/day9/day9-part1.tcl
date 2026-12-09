@@ -43,7 +43,7 @@ proc fill-in {} {
 			}
 		}
 	}
-	foreach i [lsort -integer -decreasing $remove] {
+	foreach i [lreverse $remove] {
 		lremove undetermined $i [expr {$i+1}]
 	}
 	return [llength $remove]
