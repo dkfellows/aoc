@@ -3,17 +3,27 @@ package require Tcl 9.1
 source [file join [file dirname [info script]] day9-support.tcl]
 
 # Positive and negative assertions about cells in each direction
-proc up.yes {x y} {expr {[lindex $::grid [expr {$y-1}] $x] in {| F 7}}}
-proc up.no {x y} {expr {[lindex $::grid [expr {$y-1}] $x] ni {. | F 7}}}
+oo::class create Direction {
+	variable grid dx dy posSet negSet
+	constructor {x y set} {
+		const dx $x; const dy $y
+		const posSet $set; const negSet [list . {*}$set]
+		my eval {upvar 0 ::grid grid}
+	}
 
-proc down.yes {x y} {expr {[lindex $::grid [expr {$y+1}] $x] in {| L J}}}
-proc down.no {x y} {expr {[lindex $::grid [expr {$y+1}] $x] ni {. | L J}}}
-
-proc left.yes {x y} {expr {[lindex $::grid $y [expr {$x-1}]] in {- F L}}}
-proc left.no {x y} {expr {[lindex $::grid $y [expr {$x-1}]] ni {. - F L}}}
-
-proc right.yes {x y} {expr {[lindex $::grid $y [expr {$x+1}]] in {- J 7}}}
-proc right.no {x y} {expr {[lindex $::grid $y [expr {$x+1}]] ni {. - J 7}}}
+	# Can there be a connection in this direction from the given cell?
+	method yes {x y} {
+		expr {[lindex $grid [expr {$y + $dy}] [expr {$x + $dx}]] in $posSet}
+	}
+	# Must there not be a connection in this direction from the given cell?
+	method no {x y} {
+		expr {[lindex $grid [expr {$y + $dy}] [expr {$x + $dx}]] ni $negSet}
+	}
+}
+Direction create up 0 -1 {| F 7}
+Direction create down 0 1 {| L J}
+Direction create left -1 0 {- F L}
+Direction create right 1 0 {- J 7}
 
 # Do a pass of all undetermined cells and fill in ones we can know.
 # Return the number of places we filled in.
@@ -21,7 +31,7 @@ proc fill-in {} {
 	global grid undetermined
 	# For each character we can fill, what two things imply it if present,
 	# and what two things imply it if absent.
-	set FILLS {
+	const FILLS {
 		|   up   down  left right
 		-   left right up   down
 		F   down right up   left
@@ -31,16 +41,15 @@ proc fill-in {} {
 	}
 	set remove [list]
 	foreach {x y} $undetermined i [lseq 0 to [expr {[llength $undetermined] - 1}] by 2] {
-		if {[lindex $grid $y $x] ne "."} {continue}
 		foreach {add dp1 dp2 dn1 dn2} $FILLS {
-			if {[$dp1.yes $x $y] && [$dp2.yes $x $y] || [$dn1.no $x $y] && [$dn2.no $x $y]} {
+			if {[$dp1 yes $x $y] && [$dp2 yes $x $y] || [$dn1 no $x $y] && [$dn2 no $x $y]} {
 				lappend remove $i [incr i]
 				lset grid $y $x $add
 				break
 			}
 		}
 	}
-	lremove undetermined {*}$remove
+	set undetermined [lremove $undetermined {*}$remove]
 	return [expr {[llength $remove] / 2}]
 }
 
