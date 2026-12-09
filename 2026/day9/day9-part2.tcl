@@ -12,9 +12,12 @@ const FILLS {
 	L   up   right down left
 	J   up   left  down right
 }
-foreach {add dp1 dp2 - -} $FILLS {
-	set DIRS($add) [list $dp1 $dp2]
-}
+apply {{} {
+	global FILLS DIRS
+	foreach {add dp1 dp2 - -} $FILLS {
+		set DIRS($add) [list $dp1 $dp2]
+	}
+}}
 
 proc generate-groups {} {
 	global grid DIRS
@@ -89,7 +92,7 @@ proc fill-in-1 {} {
 
 # Fills in unique extensions of runs of connections where those don't create small loops.
 proc fill-in-2 {} {
-	global grid undetermined DIRS FILLS
+	global grid undetermined FILLS
 	set remove [list]
 	set uindices [lseq 0 to [expr {[llength $undetermined] - 1}] by 2]
 	dict for {groupid groupend} [::generate-groups] {
