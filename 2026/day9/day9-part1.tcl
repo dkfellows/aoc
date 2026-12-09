@@ -2,29 +2,6 @@ package require Tcl 9.1
 
 source [file join [file dirname [info script]] day9-support.tcl]
 
-# Positive and negative assertions about cells in each direction
-oo::class create Direction {
-	variable grid dx dy posSet negSet
-	constructor {x y set} {
-		const dx $x; const dy $y
-		const posSet $set; const negSet [list . {*}$set]
-		my eval {upvar 0 ::grid grid}
-	}
-
-	# Can there be a connection in this direction from the given cell?
-	method yes {x y} {
-		expr {[lindex $grid [expr {$y + $dy}] [expr {$x + $dx}]] in $posSet}
-	}
-	# Must there not be a connection in this direction from the given cell?
-	method no {x y} {
-		expr {[lindex $grid [expr {$y + $dy}] [expr {$x + $dx}]] ni $negSet}
-	}
-}
-Direction create up 0 -1 {| F 7}
-Direction create down 0 1 {| L J}
-Direction create left -1 0 {- F L}
-Direction create right 1 0 {- J 7}
-
 # Do a pass of all undetermined cells and fill in ones we can know.
 # Return the number of places we filled in.
 proc fill-in {} {
