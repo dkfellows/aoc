@@ -7,8 +7,9 @@ This is the code I wrote as part of the [2026 Advent of Code](https://adventofco
 * [Day 4](2026/day4): **Perilous Pier**
 * [Day 5](2026/day5): **Rhythmic Factory**
 * [Day 6](2026/day6): **Obscured Airfield**
-* [Day 7](2026/day7): **Lava Flows**
+* [Day 7](2026/day7): **Lava Flows** (difficulty spikes from here on)
 * [Day 8](2026/day8): **Word Pass**
+* [Day 9](2026/day9): **Peaceful Parlor**
 
 # Advent of Code 2025... in Tcl!
 This is the code I wrote as part of the [2025 Advent of Code](https://adventofcode.com/2025). I did it all in pure Tcl, no external libraries or service calls; I'm interested in the algorithmics more than the performance leaderboards.
