@@ -24,28 +24,26 @@ proc parse-d10-input {filename} {
 }
 
 proc find-path-lengths {data} {
-	lassign {} dx dy m
+	lassign {} dx dy
 	lassign $data D starts ends
 	const MOTIONS {
-		U {-1 0}
-		D {1 0}
-		L {0 -1}
-		R {0 1}
+		-1 0
+		1 0
+		0 -1
+		0 1
 	}
 	set pathlen [dict create]
-
 	foreach pos $starts {
 		lassign $pos ri y x
-		set seen($y,$x) 0
+		dict set seen $pos 0
 
-		set todo [lmap m [dict keys $MOTIONS] {list $y $x $m}]
+		set todo [lmap {dy dx} $MOTIONS {list $y $x $dy $dx}]
 		while {[llength $todo]} {
-			lassign [lpop todo 0] y x m
-			set depth [expr {$seen($y,$x) + 1}]
-			lassign [dict get $MOTIONS $m] dy dx
+			lassign [lpop todo 0] y x dy dx
+			set depth [expr {[dict get $seen [list $ri $y $x]] + 1}]
 			incr x $dx
 			incr y $dy
-			if {[info exist seen($y,$x)]} continue
+			if {[dict exists $seen [list $ri $y $x]]} continue
 			switch [lindex $D $ri $y $x] {
 				"#" continue
 				S {
@@ -53,12 +51,11 @@ proc find-path-lengths {data} {
 					break
 				}
 				default {
-					lappend todo {*}[lmap m [dict keys $MOTIONS] {list $y $x $m}]
-					set seen($y,$x) $depth
+					lappend todo {*}[lmap {dy dx} $MOTIONS {list $y $x $dy $dx}]
+					dict set seen [list $ri $y $x] $depth
 				}
 			}
 		}
-		unset seen
 	}
 	return $pathlen
 }
