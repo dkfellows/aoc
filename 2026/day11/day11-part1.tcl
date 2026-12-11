@@ -1,24 +1,24 @@
 package require Tcl 9.1
 
+# Forward implementation of instructions.
 oo::class create Inst {
 	variable x y
 	constructor {op delta {cond {}} {cmp 0}} {
 		set x $delta
 		set y $cmp
+		# Delegate to right method implementation
 		switch $op$cond {
-			+  {set impl A+X}
-			-  {set impl X-A}
-			+> {set impl A+Xif>Y}
-			+< {set impl A+Xif<Y}
-			-> {set impl X-Aif>Y}
-			-< {set impl X-Aif<Y}
+			+  {oo::objdefine [self] forward apply-op my A+X}
+			-  {oo::objdefine [self] forward apply-op my X-A}
+			+> {oo::objdefine [self] forward apply-op my A+Xif>Y}
+			+< {oo::objdefine [self] forward apply-op my A+Xif<Y}
+			-> {oo::objdefine [self] forward apply-op my X-Aif>Y}
+			-< {oo::objdefine [self] forward apply-op my X-Aif<Y}
 			default {error "unrecognised operation"}
 		}
-		# Delegate to right method implementation
-		oo::objdefine [self] forward apply my $impl
 	}
 
-	method apply {acc} {error unimplemented}
+	method apply-op {acc} {error unimplemented}
 	method A+X {acc} {
 		expr {$acc + $x}
 	}
@@ -68,7 +68,7 @@ proc parse-d11-input {filename} {
 proc apply-instructions {insts} {
 	set acc 2026
 	foreach i $insts {
-		set acc [$i apply $acc]
+		set acc [$i apply-op $acc]
 	}
 	return $acc
 }

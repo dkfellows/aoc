@@ -1,24 +1,24 @@
 package require Tcl 9.1
 
+# The reverse instruction. Works with ranges, as pairwise list.
 oo::class create Inst {
 	variable x y
 	constructor {op delta {cond {}} {cmp 0}} {
 		set x $delta
 		set y $cmp
+		# Delegate to right method implementation
 		switch $op$cond {
-			+  {set impl A+X}
-			-  {set impl X-A}
-			+> {set impl A+Xif>Y}
-			+< {set impl A+Xif<Y}
-			-> {set impl X-Aif>Y}
-			-< {set impl X-Aif<Y}
+			+  {oo::objdefine [self] forward apply-rev-op my A+X}
+			-  {oo::objdefine [self] forward apply-rev-op my X-A}
+			+> {oo::objdefine [self] forward apply-rev-op my A+Xif>Y}
+			+< {oo::objdefine [self] forward apply-rev-op my A+Xif<Y}
+			-> {oo::objdefine [self] forward apply-rev-op my X-Aif>Y}
+			-< {oo::objdefine [self] forward apply-rev-op my X-Aif<Y}
 			default {error "unrecognised operation"}
 		}
-		# Delegate to right method implementation
-		oo::objdefine [self] forward apply my $impl
 	}
 
-	# Merge adjacent and overlapping ranges.
+	# Merge adjacent and overlapping ranges. ESSENTIAL!
 	method Merge accs {
 		set newaccs [list]
 		foreach {a1 a2} [lsort -stride 2 -integer -index 0 $accs] {
@@ -31,7 +31,7 @@ oo::class create Inst {
 		return $newaccs
 	}
 
-	method apply {accs} {error unimplemented}
+	method apply-rev-op {accs} {error unimplemented}
 	method A+X {accs} {
 		# Move both ends the same way
 		lmap a $accs {expr {$a - $x}}
@@ -39,7 +39,7 @@ oo::class create Inst {
 	method X-A {accs} {
 		set result {}
 		foreach {a1 a2} $accs {
-			lappend result [expr {min($x - $a1, $x - $a2)}] [expr {max($x - $a1, $x - $a2)}]
+			lappend result [expr {$x - $a2}] [expr {$x - $a1}]
 		}
 		return $result
 	}
@@ -135,7 +135,7 @@ proc parse-d11-input {filename} {
 proc reverse-instructions {insts} {
 	set accs [list 2026 2026]
 	foreach i [lreverse $insts] {
-		set accs [$i apply $accs]
+		set accs [$i apply-rev-op $accs]
 	}
 	set count 0
 	foreach {a1 a2} $accs {
