@@ -65,8 +65,8 @@ proc parse-d11-input {filename} {
 	return $insts
 }
 
-proc apply-instructions {insts start} {
-	set acc $start
+proc apply-instructions {insts} {
+	set acc 2026
 	foreach i $insts {
 		set acc [$i apply $acc]
 	}
@@ -74,4 +74,4 @@ proc apply-instructions {insts start} {
 }
 
 set insts [::parse-d11-input [lindex $argv 0]]
-puts [::apply-instructions $insts [lindex $argv 1]]
+puts [::apply-instructions $insts]
