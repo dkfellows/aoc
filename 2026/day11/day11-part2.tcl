@@ -1,37 +1,30 @@
 package require Tcl 9.1
 
-# The reverse instruction. Works with ranges, as pairwise list.
-oo::class create Inst {
+source [file join [file dirname [info script]] day11-support.tcl]
+
+# Merge adjacent and overlapping ranges. ESSENTIAL!
+proc Merge accs {
+	set new [list]
+	# Go through the ranges *in order*.
+	foreach {a1 a2} [lsort -stride 2 -integer -index 0 $accs] {
+		if {[llength $new] && $a1 <= [lindex $new end] + 1} {
+			# Update current terminal range end.
+			lset new end [expr {max([lindex $new end], $a2)}]
+		} else {
+			# Add a new range; this doesn't overlap with smaller ones.
+			lappend new $a1 $a2
+		}
+	}
+	return $new
+}
+
+# The reverse instructions. Works with ranges, as pairwise list.
+# Each pair is strictly ordered so that $first<=$second.
+# The list of pairs uses TWO elements per range.
+oo::class create RevInst {
+	superclass Inst
 	variable x y
-	constructor {op delta {cond {}} {cmp 0}} {
-		set x $delta
-		set y $cmp
-		# Delegate to right method implementation
-		switch $op$cond {
-			+  {oo::objdefine [self] forward apply-rev-op my A+X}
-			-  {oo::objdefine [self] forward apply-rev-op my X-A}
-			+> {oo::objdefine [self] forward apply-rev-op my A+Xif>Y}
-			+< {oo::objdefine [self] forward apply-rev-op my A+Xif<Y}
-			-> {oo::objdefine [self] forward apply-rev-op my X-Aif>Y}
-			-< {oo::objdefine [self] forward apply-rev-op my X-Aif<Y}
-			default {error "unrecognised operation"}
-		}
-	}
 
-	# Merge adjacent and overlapping ranges. ESSENTIAL!
-	method Merge accs {
-		set newaccs [list]
-		foreach {a1 a2} [lsort -stride 2 -integer -index 0 $accs] {
-			if {[llength $newaccs] && $a1 <= [lindex $newaccs end] + 1} {
-				lset newaccs end [expr {max([lindex $newaccs end], $a2)}]
-			} else {
-				lappend newaccs $a1 $a2
-			}
-		}
-		return $newaccs
-	}
-
-	method apply-rev-op {accs} {error unimplemented}
 	method A+X {accs} {
 		# Move both ends the same way
 		lmap a $accs {expr {$a - $x}}
@@ -56,7 +49,7 @@ oo::class create Inst {
 				lappend result $a1 $y2
 			}
 		}
-		my Merge $result
+		Merge $result
 	}
 	method A+Xif<Y {accs} {
 		set result {}
@@ -71,7 +64,7 @@ oo::class create Inst {
 				lappend result $x2 $a2
 			}
 		}
-		my Merge $result
+		Merge $result
 	}
 	method X-Aif>Y {accs} {
 		set result {}
@@ -86,7 +79,7 @@ oo::class create Inst {
 				lappend result $a1 $y2
 			}
 		}
-		my Merge $result
+		Merge $result
 	}
 	method X-Aif<Y {accs} {
 		set result {}
@@ -102,47 +95,19 @@ oo::class create Inst {
 				lappend result $x2 $a2
 			}
 		}
-		my Merge $result
+		Merge $result
 	}
 }
 
-proc parse-d11-input {filename} {
-	lassign {} v x y c
-	set insts [list]
-	foreachLine line $filename {
-		switch -regexp -matchvar v $line {
-			{^acc = acc \+ (-?\d+)$} {lappend insts [Inst new + [lindex $v 1]]}
-			{^acc = (-?\d+) - acc$} {lappend insts [Inst new - [lindex $v 1]]}
-			{^acc = acc \+ (-?\d+) if acc ([<>]) (-?\d+)$} {
-				lassign $v - x c y
-				lappend insts [Inst new + $x $c $y]
-			}
-			{^acc = (-?\d+) - acc if acc ([<>]) (-?\d+)$} {
-				lassign $v - x c y
-				lappend insts [Inst new - $x $c $y]
-			}
-			{^$} {
-				# Skip blank lines
-			}
-			default {
-				error "bad instruction: $line"
-			}
-		}
-	}
-	return $insts
-}
-
+# Apply an instruction sequence in the reverse direction.
 proc reverse-instructions {insts} {
 	set accs [list 2026 2026]
 	foreach i [lreverse $insts] {
-		set accs [$i apply-rev-op $accs]
+		set accs [$i apply-op $accs]
 	}
-	set count 0
-	foreach {a1 a2} $accs {
-		incr count [expr {$a2 - $a1 + 1}]
-	}
-	return $count
+	# Convert list of ranges to total length of all ranges.
+	tcl::mathop::+ {*}[lmap {a1 a2} $accs {expr {$a2 - $a1 + 1}}]
 }
 
-set insts [::parse-d11-input [lindex $argv 0]]
+set insts [::parse-d11-input [lindex $argv 0] RevInst]
 puts [::reverse-instructions $insts]
