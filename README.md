@@ -12,6 +12,7 @@ This is the code I wrote as part of the [2026 Advent of Code](https://adventofco
 * [Day 9](2026/day9): **Peaceful Parlor**
 * [Day 10](2026/day10): **Icy Expanse**
 * [Day 11](2026/day11): **Sprawling Warehouse**
+* [Day 12](2026/day12): **Unfathomable Workshop**
 
 # Advent of Code 2025... in Tcl!
 This is the code I wrote as part of the [2025 Advent of Code](https://adventofcode.com/2025). I did it all in pure Tcl, no external libraries or service calls; I'm interested in the algorithmics more than the performance leaderboards.
