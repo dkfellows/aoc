@@ -1,18 +1,34 @@
 package require Tcl 9.1
 
+const OUT {
+	t {-1 0 b}
+	b {1 0 t}
+	l {0 -1 r}
+	r {0 1 l}
+}
+
 proc parse-d12-input {filename} {
 	variable recursive [dict create] mundane [dict create]
-	global H
+	global H EDGES
 	foreach room [split [regsub -all {\n{3,}} [readFile $filename] \x01] \x01] {
 		lassign [split [regsub -all {\n{2}} $room \x01] \x01] label rec mund
 		scan $label "Room \"%\[a-zA-Z0-9]\":" label
-		dict set recursive $label [lmap line [split $rec \n] {split $line ""}]
+		set r [lmap line [split $rec \n] {split $line ""}]
+		dict set recursive $label $r
 		set m [lmap line [split $mund \n] {split $line ""}]
 		dict set mundane $label $m
-		set H [llength $m]
-		set W [llength [lindex $m 0]]
-		if {$H != $W} {error "non-square cell for $label"}
+		set h [llength $m]
+		if {$h != [llength [lindex $m 0]]} {error "non-square cell for $label"}
+		if {$h != [llength $r] || $h != [llength [lindex $r 0]]} {
+			error "non-matched recursive definition for $label"
+		}
 	}
+	const H $h
+	const EDGES [list \
+		t 0 [expr {$H / 2}] \
+		l [expr {$H / 2}] 0 \
+		b [expr {$H - 1}] [expr {$H / 2}] \
+		r [expr {$H / 2}] [expr {$H - 1}]]
 }
 
 proc bfsdist {map x0 y0 xn yn} {
@@ -38,16 +54,11 @@ proc bfsdist {map x0 y0 xn yn} {
 }
 
 proc mundane-costs {} {
-	global mundane mundaneCost H
-	const EDGES [list \
-		l 0 [expr {$H / 2}] \
-		t [expr {$H / 2}] 0 \
-		r [expr {$H - 1}] [expr {$H / 2}] \
-		b [expr {$H / 2}] [expr {$H - 1}]]
+	global mundane mundaneCost EDGES
 	set mundaneCost [dict create]
 	dict for {label map} $mundane {
-		foreach {start startx starty} $EDGES {
-			foreach {end endx endy} $EDGES {
+		foreach {start starty startx} $EDGES {
+			foreach {end endy endx} $EDGES {
 				dict set mundaneCost $label $start,$end \
 					[::bfsdist $map $startx $starty $endx $endy]
 			}
@@ -61,39 +72,46 @@ proc add-queue {dist r c door} {
 	upvar 1 dists dists queue queue
 	if {
 		$r >= 0 && $c >= 0 && $r <= $H - 1 && $c <= $H - 1 &&
-		$dist < [dict getdef $dists [list $r $c $door] Inf]
+		$dist < [dict getdef $dists $r,$c,$door Inf]
 	} then {
-		dict set dists [list $r $c $door] $dist
+		dict set dists $r,$c,$door $dist
 		lappend queue $dist $r $c $door
 	}
 }
 
-proc solve-room-level {room rec} {
-	upvar 1 EDGES EDGES OUT OUT solutions solutions
-	lassign {} dist r c doorletter door2 dr dc flip
+proc recursive-compute-distances {rec r0 c0 door} {
+	global OUT
+	upvar 2 solutions solutions
+	lassign {} dist door1 door2 flipDoor r c
+	set dists [dict create]
+	set queue [list]
+	::add-queue 0 $r0 $c0 $door
+	while {[llength $queue]} {
+		set queue [lassign [lsort -stride 4 -integer -index 0 -increasing $queue] \
+			dist r c door1]
+		if {$dist > [dict get $dists $r,$c,$door1]} {continue}
+		set celldist [dict get $solutions [lindex $rec $r $c]]
 
+		foreach door2 {t b l r} {
+			if {$door2 ne $door1} {
+				::add-queue [expr {$dist + [dict getdef $celldist $door1,$door2 Inf]}] $r $c $door2
+			}
+		}
+		lassign [dict get $OUT $door1] dr dc flipDoor
+		::add-queue [expr {$dist + 1}] [expr {$r + $dr}] [expr {$c + $dc}] $flipDoor
+	}
+	return $dists
+}
+
+proc solve-room-level {rec} {
+	global EDGES
 	set connectivity [dict create]
 	foreach {id r c} $EDGES {
-		set dists [dict create]
-		set queue [list]
-		::add-queue 0 $r $c $id
-		while {[llength $queue]} {
-			set queue [lassign [lsort -stride 4 -integer -index 0 -increasing $queue] \
-				dist r c doorletter]
-			if {$dist > [dict get $dists [list $r $c $doorletter]]} continue
-			set cell [dict get $solutions [lindex $rec $r $c]]
-
-			foreach door2 {t b l r} {
-				if {$door2 eq $doorletter} continue
-				set d2 [dict getdef $cell $doorletter,$door2 Inf]
-				::add-queue [expr {$dist + $d2}] $r $c $door2
-			}
-
-			lassign [dict get $OUT $doorletter] dr dc flip
-			::add-queue [expr {$dist + 1}] [expr {$r + $dr}] [expr {$c + $dc}] $flip
-		}
+		set dists [::recursive-compute-distances $rec $r $c $id]
 		foreach {id2 r2 c2} $EDGES {
-			dict set connectivity $id,$id2 [expr {isinf([set v [dict getdef $dists [list $r2 $c2 $id2] Inf]]) ? [continue] : $v}]
+			set v [dict getdef $dists $r2,$c2,$id2 Inf]
+			# Remove the impossible connections.
+			dict set connectivity $id,$id2 [expr {isinf($v) ? [continue] : $v}]
 		}
 	}
 	return $connectivity
@@ -101,24 +119,10 @@ proc solve-room-level {room rec} {
 
 proc recursive-solve {{numExpansions 9}} {
 	global mundaneCost recursive H
-	const EDGES [list \
-		t 0 [expr {$H / 2}] \
-		l [expr {$H / 2}] 0 \
-		b [expr {$H - 1}] [expr {$H / 2}] \
-		r [expr {$H / 2}] [expr {$H - 1}]]
-	const OUT {
-		t {-1 0 b}
-		b {1 0 t}
-		l {0 -1 r}
-		r {0 1 l}
-	}
-	lassign {} d2 dist doorletter door2 dr dc flip
 
 	set solutions $mundaneCost
 	foreach - [lseq $numExpansions] {
-		set solutions [dict map {room rec} $recursive {
-			::solve-room-level $room $rec
-		}]
+		set solutions [dict map {room rec} $recursive {::solve-room-level $rec}]
 	}
 	return $solutions
 }
