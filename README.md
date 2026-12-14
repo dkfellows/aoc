@@ -1,4 +1,4 @@
-# Advent of Code 2026... in Tcl 9.1!
+# Advent of Code [2026](2026)... in Tcl 9.1!
 This is the code I wrote as part of the [2026 Advent of Code](https://adventofcode.com/2026). It's all written to use [Tcl 9.1](https://github.com/tcltk/tcl/releases/tag/core-9-1-0), and if it works with earlier versions, that's coincidence; I'm only _testing_ with the current release.
 
 * [Day 1](2026/day1): **Dusty Shed**
