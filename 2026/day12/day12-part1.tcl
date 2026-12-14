@@ -7,9 +7,10 @@ const OUT {
 	r {0 1 l}
 }
 
+# Establish constants built from the input file.
 proc parse-d12-input {filename} {
-	variable recursive [dict create] mundane [dict create]
-	global H EDGES
+	global H EDGES RECURSIVE MUNDANE
+	lassign {} recursive mundane
 	foreach room [split [regsub -all {\n{3,}} [readFile $filename] \x01] \x01] {
 		lassign [split [regsub -all {\n{2}} $room \x01] \x01] label rec mund
 		scan $label "Room \"%\[a-zA-Z0-9]\":" label
@@ -18,8 +19,10 @@ proc parse-d12-input {filename} {
 		set m [lmap line [split $mund \n] {split $line ""}]
 		dict set mundane $label $m
 		set h [llength $m]
-		if {$h != [llength [lindex $m 0]]} {error "non-square cell for $label"}
-		if {$h != [llength $r] || $h != [llength [lindex $r 0]]} {
+		# Validate for sanity
+		if {$h != [llength [lindex $m 0]]} {
+			error "non-square cell for $label"
+		} elseif {$h != [llength $r] || $h != [llength [lindex $r 0]]} {
 			error "non-matched recursive definition for $label"
 		}
 	}
@@ -29,45 +32,59 @@ proc parse-d12-input {filename} {
 		l [expr {$H / 2}] 0 \
 		b [expr {$H - 1}] [expr {$H / 2}] \
 		r [expr {$H / 2}] [expr {$H - 1}]]
+	const RECURSIVE $recursive
+	const MUNDANE $mundane
+	return
 }
 
-proc bfsdist {map x0 y0 xn yn} {
+# Worker for mundane-distances: enqueues a cell and its cost for consideration.
+proc bfs-enqueue {x y cost} {
 	global H
-	lassign {} x y dx dy
+	upvar 1 known known queue queue
+	if {$x >= 0 && $x < $H && $y >= 0 && $y < $H && [lindex $known $y $x] < 0} {
+		lset known $y $x $cost
+		lappend queue $x $y
+	}
+}
+
+# Compute the distances between entrance points for a mundane map.
+proc mundane-distances {map x0 y0 xn yn} {
+	global OUT
+	lassign {} queue x y out dx dy
 	set known [lmap line $map {lmap cell $line {expr {$cell eq "." ? -1 : Inf}}}]
-	lset known $y0 $x0 0
-	set queue [list $x0 $y0]
+	::bfs-enqueue $x0 $y0 0
 	while {[llength $queue]} {
 		set queue [lassign $queue x y]
-		if {$x==$xn && $y==$yn} {
+		if {$x == $xn && $y == $yn} {
 			return [lindex $known $y $x]
 		}
 		set cost [expr {[lindex $known $y $x] + 1}]
-		foreach {dx dy} {0 1 1 0 0 -1 -1 0} {
-			if {$x+$dx >= 0 && $x+$dx < $H && $y+$dy >= 0 && $y+$dy < $H && [lindex $known $y+$dy $x+$dx] < 0} {
-				lset known [expr {$y+$dy}] [expr {$x+$dx}] $cost
-				lappend queue [expr {$x+$dx}] [expr {$y+$dy}]
-			}
+		foreach out [dict values $OUT] {
+			lassign $out dx dy
+			::bfs-enqueue [expr {$x + $dx}] [expr {$y + $dy}] $cost
 		}
 	}
+	# Not found; claim its infinite.
 	return Inf
 }
 
+# Compute the costs of all mundane maps.
 proc mundane-costs {} {
-	global mundane mundaneCost EDGES
+	global MUNDANE EDGES
 	set mundaneCost [dict create]
-	dict for {label map} $mundane {
+	dict for {label map} $MUNDANE {
 		foreach {start starty startx} $EDGES {
 			foreach {end endy endx} $EDGES {
 				dict set mundaneCost $label $start,$end \
-					[::bfsdist $map $startx $starty $endx $endy]
+					[::mundane-distances $map $startx $starty $endx $endy]
 			}
 		}
 	}
 	return $mundaneCost
 }
 
-proc add-queue {dist r c door} {
+# Worker for recursive-distances: enqueues a cell and its cost for consideration.
+proc rec-enqueue {r c door dist} {
 	global H
 	upvar 1 dists dists queue queue
 	if {
@@ -79,13 +96,12 @@ proc add-queue {dist r c door} {
 	}
 }
 
-proc recursive-compute-distances {rec r0 c0 door} {
+# Compute the distances between entrance points for the current level of a recursive map.
+proc recursive-distances {rec r0 c0 door} {
 	global OUT
 	upvar 2 solutions solutions
-	lassign {} dist door1 door2 flipDoor r c
-	set dists [dict create]
-	set queue [list]
-	::add-queue 0 $r0 $c0 $door
+	lassign {} dists queue dist door1 door2 flipDoor r c
+	::rec-enqueue $r0 $c0 $door 0
 	while {[llength $queue]} {
 		set queue [lassign [lsort -stride 4 -integer -index 0 -increasing $queue] \
 			dist r c door1]
@@ -94,20 +110,23 @@ proc recursive-compute-distances {rec r0 c0 door} {
 
 		foreach door2 {t b l r} {
 			if {$door2 ne $door1} {
-				::add-queue [expr {$dist + [dict getdef $celldist $door1,$door2 Inf]}] $r $c $door2
+				::rec-enqueue $r $c $door2 \
+					[expr {$dist + [dict getdef $celldist $door1,$door2 Inf]}]
 			}
 		}
 		lassign [dict get $OUT $door1] dr dc flipDoor
-		::add-queue [expr {$dist + 1}] [expr {$r + $dr}] [expr {$c + $dc}] $flipDoor
+		::rec-enqueue [expr {$r + $dr}] [expr {$c + $dc}] $flipDoor \
+			[expr {$dist + 1}]
 	}
 	return $dists
 }
 
+# Compute the solutions for the current level of a recursive room.
 proc solve-room-level {rec} {
 	global EDGES
 	set connectivity [dict create]
 	foreach {id r c} $EDGES {
-		set dists [::recursive-compute-distances $rec $r $c $id]
+		set dists [::recursive-distances $rec $r $c $id]
 		foreach {id2 r2 c2} $EDGES {
 			set v [dict getdef $dists $r2,$c2,$id2 Inf]
 			# Remove the impossible connections.
@@ -117,16 +136,16 @@ proc solve-room-level {rec} {
 	return $connectivity
 }
 
-proc recursive-solve {{numExpansions 9}} {
-	global mundaneCost recursive H
+# Solve all recursive maps to a given depth.
+proc recursive-solve {{recursiveDepth 9}} {
+	global RECURSIVE H
 
-	set solutions $mundaneCost
-	foreach - [lseq $numExpansions] {
-		set solutions [dict map {room rec} $recursive {::solve-room-level $rec}]
+	set solutions [::mundane-costs]
+	foreach - [lseq $recursiveDepth] {
+		set solutions [dict map {room rec} $RECURSIVE {::solve-room-level $rec}]
 	}
 	return $solutions
 }
 
 ::parse-d12-input [lindex $argv 0]
-::mundane-costs
 puts [dict get [::recursive-solve] T l,r]
