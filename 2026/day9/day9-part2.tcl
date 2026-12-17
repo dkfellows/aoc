@@ -22,44 +22,38 @@ apply {{} {
 proc generate-groups {} {
 	global grid DIRS
 
-	set groups {}
-	set groupmap {}
+	lassign {} groups groupmap groupends thisg
 	set nextg -1
 	foreach row $grid y [lseq [llength $grid]] {
 		foreach ch $row x [lseq [llength $row]] {
 			if {[info exists DIRS($ch)]} {
 				set xy [list $x $y]
-				set gs [list]
-				foreach d $DIRS($ch) {
-					if {[set g [dict getdef $groupmap [$d delta $x $y] -1]] >= 0} {
-						lappend gs $g
-					}
-				}
+				set gs [lfilter g [lmap d $DIRS($ch) {
+					dict getdef $groupmap [$d delta $x $y] -1
+				}] {expr {$g >= 0}}]
 				if {[llength $gs] < 1} {
 					# Start new group
 					set thisg [incr nextg]
-					dict set groups $thisg [list $xy]
-					dict set groupmap $xy $thisg
 				} elseif {[llength $gs] == 1} {
 					# Extend existing group
 					set thisg [lindex $gs 0]
-					dict lappend groups $thisg $xy
-					dict set groupmap $xy $thisg
 				} else {
-					# Join two groups
-					set thisg [tcl::mathfunc::min {*}$gs]
-					set thatg [tcl::mathfunc::max {*}$gs]
-					set sites [dict getdef $groups $thatg {}]
-					dict lappend groups $thisg $xy {*}$sites
-					foreach site [list $xy {*}$sites] {
-						dict set groupmap $site $thisg
+					# Join two or more groups
+					foreach g [lassign [lsort -increasing -integer $gs] thisg] {
+						set sites [dict getdef $groups $g {}]
+						dict lappend groups $thisg {*}$sites
+						foreach site $sites {
+							dict set groupmap $site $thisg
+						}
+						dict unset groups $g
 					}
-					dict unset groups $thatg
 				}
+				# Handle the current cell
+				dict lappend groups $thisg $xy
+				dict set groupmap $xy $thisg
 			}
 		}
 	}
-	set groupends {}
 	dict for {thisg members} $groups {
 		foreach xy $members {
 			foreach d $DIRS([lindex $grid {*}[lreverse $xy]]) {
@@ -77,14 +71,16 @@ proc generate-groups {} {
 proc fill-in-1 {} {
 	global grid undetermined FILLS
 	set remove [list]
-	foreach {x y} $undetermined i [lseq 0 to [expr {[llength $undetermined] - 1}] by 2] {
+	set i 0
+	foreach {x y} $undetermined {
 		foreach {add dp1 dp2 dn1 dn2} $FILLS {
 			if {[$dp1 yes $x $y] && [$dp2 yes $x $y] || [$dn1 no $x $y] && [$dn2 no $x $y]} {
-				lappend remove $i [incr i]
+				lappend remove $i [expr {$i + 1}]
 				lset grid $y $x $add
 				break
 			}
 		}
+		incr i 2
 	}
 	set undetermined [lremove $undetermined {*}$remove]
 	return [expr {[llength $remove] / 2}]
@@ -94,7 +90,6 @@ proc fill-in-1 {} {
 proc fill-in-2 {} {
 	global grid undetermined FILLS
 	set remove [list]
-	set uindices [lseq 0 to [expr {[llength $undetermined] - 1}] by 2]
 	dict for {groupid groupend} [::generate-groups] {
 		set ends [lmap {ge d} $groupend {$d delta {*}$ge}]
 		foreach xy $ends {
@@ -104,11 +99,14 @@ proc fill-in-2 {} {
 			}}]
 			if {[llength $candidates] == 1} {
 				lset grid {*}[lreverse $xy] [lindex $candidates 0]
-				foreach {x y} $undetermined i $uindices {
-					if {$xy eq [list $x $y]} {
-						lappend remove $i [incr i]
+				set i 0
+				lassign $xy x0 y0
+				foreach {x y} $undetermined {
+					if {$x == $x0 && $y == $y0} {
+						lappend remove $i [expr {$i + 1}]
 						break
 					}
+					incr i 2
 				}
 			}
 		}
